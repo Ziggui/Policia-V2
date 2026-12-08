@@ -1,0 +1,16 @@
+Codigo do Veiculo-----------: 1
+Tipo do Veiculo-------------: MOTO
+Fabricante do Veiculo-------: YAMAHA
+Modelo do Veiculo-----------: TBRX2024
+Ano de Fabricação-----------: 2024
+Valor do Veiculo------------: 25000.00
+Situacao do Veiculo---------: VIATURA ATIVA
+
+Codigo do Veiculo-----------: 2
+Tipo do Veiculo-------------: CARRO
+Fabricante do Veiculo-------: CHEVROLET
+Modelo do Veiculo-----------: CAMARO
+Ano de Fabricação-----------: 2005
+Valor do Veiculo------------: 240000.00
+Situacao do Veiculo---------: VIATURA ATIVA
+
