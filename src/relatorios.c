@@ -97,7 +97,7 @@ void listar_viaturas_recursiva(no_viatura_t *lista, FILE *fp)
 
     imprimir_viatura(lista->viatura, fp);
 
-    if (lista->prox) listar_viaturas(lista->prox, fp);
+    if (lista->prox) listar_viaturas_recursiva(lista->prox, fp);
 }
 
 void listar_viaturas_ativas(no_viatura_t *lista, FILE *fp)

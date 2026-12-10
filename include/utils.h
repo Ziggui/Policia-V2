@@ -4,7 +4,6 @@
 #include <stdio.h>
 #include "tipos.h"
 
-void criar_pastas(void);
 void limpar_tela(void);
 void limpar_buffer(void);
 void retirar_enter(char *str);
