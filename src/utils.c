@@ -1,9 +1,8 @@
 #include "../include/utils.h"
 #include "../include/config.h"
-#include <string.h>
 #include <ctype.h>
 #include <stdlib.h>
-#include <stdio.h>
+#include <string.h>
 #include <sys/stat.h>
 
 void limpar_tela(void)
@@ -11,150 +10,100 @@ void limpar_tela(void)
     system("clear");
 }
 
-// Cria as pastas dos arquivos .bin e dos relatórios, se ainda não existirem
-void garantir_pastas(void)
+// descarta o resto da linha digitada
+void limpar_buffer(void)
 {
-    mkdir(PASTA_ARQUIVOS, 0755);
-    mkdir(PASTA_RELATORIOS, 0755);
-}
-
-void formatar_maiuscula(char *str)
-{
-    size_t tam = strlen(str);
-
-    for (size_t i = 0; i < tam; i++) {
-        str[i] = toupper((unsigned char)str[i]);
-    }
+    int c;
+    while ((c = getchar()) != '\n' && c != EOF);
 }
 
 void retirar_enter(char *str)
 {
-    str[strcspn(str, "\n")] = '\0';
+    *(str+strlen(str)-1) = '\0';
 }
 
-const char *mostrar_status_viatura(viatura_t viatura)
+void formatar_maiuscula(char *str)
 {
-    if (viatura.status == true)
-        return STATUS_VIATURA_ATIVO;
-
-    return STATUS_VIATURA_INATIVO;
-}
-
-const char *mostrar_status_ocorrencia(ocorrencia_t ocorrencia)
-{
-    if (ocorrencia.status == true)
-        return STATUS_OCORRENCIA_ATIVO;
-
-    return STATUS_OCORRENCIA_INATIVO;
-}
-
-void mostrar_mensagem(const char *mensagem)
-{
-    char lixo[T_STR];
-
-    printf("\n*** %s ***\n", mensagem);
-    fgets(lixo, T_STR, stdin);
-}
-
-// Lê um número inteiro; repete até o usuário digitar algo válido
-int ler_inteiro(const char *prompt)
-{
-    char buf[T_STR];
-    char *fim;
-
-    while (1) {
-        printf("%s", prompt);
-
-        if (!fgets(buf, T_STR, stdin)) return 0;   // fim da entrada
-
-        long valor = strtol(buf, &fim, 10);
-
-        if (fim != buf && (*fim == '\n' || *fim == '\0'))
-            return (int)valor;
-
-        printf("Valor inválido! Digite um número inteiro.\n");
+    for (; *str != '\0'; str++) {
+        *str = toupper((unsigned char)*str);
     }
-}
-
-// Lê um número real; aceita vírgula ou ponto como separador decimal
-float ler_float(const char *prompt)
-{
-    char buf[T_STR];
-    char *fim;
-
-    while (1) {
-        printf("%s", prompt);
-
-        if (!fgets(buf, T_STR, stdin)) return 0;
-
-        for (char *p = buf; *p; p++) {
-            if (*p == ',') *p = '.';
-        }
-
-        float valor = strtof(buf, &fim);
-
-        if (fim != buf && (*fim == '\n' || *fim == '\0'))
-            return valor;
-
-        printf("Valor inválido! Digite um número (ex.: 85000.50).\n");
-    }
-}
-
-// Lê um texto não vazio, já convertido para maiúsculas
-void ler_texto(const char *prompt, char *destino)
-{
-    do {
-        printf("%s", prompt);
-
-        if (!fgets(destino, T_STR, stdin)) {
-            destino[0] = '\0';
-            return;
-        }
-
-        retirar_enter(destino);
-
-        if (destino[0] == '\0')
-            printf("O campo não pode ficar vazio!\n");
-
-    } while (destino[0] == '\0');
-
-    formatar_maiuscula(destino);
-}
-
-static int dias_no_mes(int mes, int ano)
-{
-    static const int dias[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
-
-    if (mes == 2 && ((ano % 4 == 0 && ano % 100 != 0) || ano % 400 == 0))
-        return 29;
-
-    return dias[mes - 1];
 }
 
 data_t ler_data(const char *titulo)
 {
-    data_t data;
-    int dia, mes, ano;
+    data_t d;
+    int max;
     bool ok;
 
-    printf("%s\n", titulo);
-
     do {
-        dia = ler_inteiro("Dia.: ");
-        mes = ler_inteiro("Mês.: ");
-        ano = ler_inteiro("Ano.: ");
+        printf("%s (dd/mm/aaaa): ", titulo);
+        d = (data_t){0, 0, 0};
+        scanf("%d/%d/%d", &d.dia, &d.mes, &d.ano);
+        limpar_buffer();
 
-        ok = ano >= 1900 && ano <= 2100 &&
-             mes >= 1 && mes <= 12 &&
-             dia >= 1 && dia <= dias_no_mes(mes, ano);
+        max = 31;
+        if (d.mes == 4 || d.mes == 6 || d.mes == 9 || d.mes == 11) max = 30;
+        if (d.mes == 2) max = (d.ano % 4 == 0 && d.ano % 100 != 0) || d.ano % 400 == 0 ? 29 : 28;
 
+        ok = d.ano >= 1900 && d.ano <= 2100 && d.mes >= 1 && d.mes <= 12 && d.dia >= 1 && d.dia <= max;
         if (!ok) printf("Data inválida! Tente novamente.\n");
+    } while (!ok && !feof(stdin));
 
-    } while (!ok);
+    return d;
+}
 
-    data.dia = (uint8_t)dia;
-    data.mes = (uint8_t)mes;
-    data.ano = (uint16_t)ano;
+const char *mostrar_status_viatura(viatura_t viatura)
+{
+    return viatura.status ? STATUS_VIATURA_ATIVO : STATUS_VIATURA_INATIVO;
+}
 
-    return data;
+const char *mostrar_status_ocorrencia(ocorrencia_t ocorrencia)
+{
+    return ocorrencia.status ? STATUS_OCORRENCIA_ATIVO : STATUS_OCORRENCIA_INATIVO;
+}
+
+void mostrar_mensagem(const char *mensagem)
+{
+    printf("\n*** %s ***\n", mensagem);
+    limpar_buffer();
+}
+
+FILE *abrir_saida(void)
+{
+    int opc = 0;
+    string nome = "";
+    char caminho[2 * T_STR];
+
+    printf("1.Tela  2.Arquivo CSV: ");
+    scanf("%d", &opc);
+    limpar_buffer();
+
+    if (opc == 1) return stdout;
+
+    if (opc != 2) {
+        printf("Opção inválida!\n");
+        return NULL;
+    }
+
+    printf("Nome do arquivo (sem .csv): ");
+    fgets(nome, T_STR, stdin);
+    retirar_enter(nome);
+
+    if (nome[0] == '\0') {
+        printf("Nome inválido!\n");
+        return NULL;
+    }
+
+    snprintf(caminho, sizeof(caminho), "%s/%s.csv", PASTA_RELATORIOS, nome);
+
+    FILE *fp = fopen(caminho, "w");
+    if (!fp) printf("Erro ao criar o arquivo!\n");
+    else printf("Relatório salvo em %s\n", caminho);
+
+    return fp;
+}
+
+void fechar_saida(FILE *fp)
+{
+    if (fp && fp != stdout) fclose(fp);
 }

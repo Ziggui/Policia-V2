@@ -3,7 +3,6 @@
 #include <stdio.h>
 #include <string.h>
 
-// Transforma a data em um número comparável (AAAAMMDD)
 static int data_para_numero(data_t d)
 {
     return d.ano * 10000 + d.mes * 100 + d.dia;
@@ -26,7 +25,7 @@ void mostrar_dados_ocorrencias(ocorrencia_t ocorrencia, FILE *fp)
 {
     fprintf(fp, "Codigo da Ocorrencia------------: %i\n", ocorrencia.codigo_bo);
     fprintf(fp, "Tipo da Ocorrencia--------------: %s\n", ocorrencia.tipo);
-    fprintf(fp, "Data da Ocorrencia--------------: %02d/%02d/%d\n",
+    fprintf(fp, "Data da Ocorrencia--------------: %02i/%02i/%i\n",
             ocorrencia.data.dia, ocorrencia.data.mes, ocorrencia.data.ano);
     fprintf(fp, "Nome do Registrado--------------: %s\n", ocorrencia.nome);
     fprintf(fp, "Situação da Ocorrencia----------: %s\n", mostrar_status_ocorrencia(ocorrencia));
@@ -39,132 +38,188 @@ void mostrar_dados_ocorrencias(ocorrencia_t ocorrencia, FILE *fp)
     fprintf(fp, "\n");
 }
 
-// Relatórios de viaturas
-void listar_viaturas(no_viatura_t *lista)
+//função para perguntar se sera na tela ou arquivo csv
+static void imprimir_viatura(viatura_t v, FILE *fp)
 {
-    if (!lista) {
-        printf("Nenhuma viatura cadastrada.\n");
+    if (fp == stdout) {
+        mostrar_dados_viaturas(v, fp);
         return;
     }
 
-    for (; lista != NULL; lista = lista->prox) {
-        mostrar_dados_viaturas(lista->viatura, stdout);
+    if (ftell(fp) == 0)   // cabeçalho 
+        fprintf(fp, "ID;Tipo;Fabricante;Modelo;Ano de Fabricação;Valor;Status\n");
+
+    char valor[64];
+    snprintf(valor, sizeof(valor), "%.2f", v.valor);
+
+    char *ponto = strchr(valor, '.');
+    if (ponto) *ponto = ',';  
+
+    fprintf(fp, "%i;\"%s\";\"%s\";\"%s\";%i;%s;%s\n", v.id, v.tipo, v.fabricante,
+            v.modelo, v.ano_fabricacao, valor, mostrar_status_viatura(v));
+}
+
+static void imprimir_ocorrencia(ocorrencia_t o, FILE *fp)
+{
+    if (fp == stdout) {
+        mostrar_dados_ocorrencias(o, fp);
+        return;
+    }
+
+    if (ftell(fp) == 0)
+        fprintf(fp, "Código;Tipo;Data;Registrado por;Status;Viatura\n");
+
+    fprintf(fp, "%i;\"%s\";%02d/%02d/%d;\"%s\";%s;%i\n", o.codigo_bo, o.tipo,
+            o.data.dia, o.data.mes, o.data.ano, o.nome,
+            mostrar_status_ocorrencia(o), o.codigo_viatura);
+}
+
+// Relatórios de viaturas
+void listar_viaturas(no_viatura_t *lista, FILE *fp)
+{
+    if (!lista) {
+        fprintf(fp, "Nenhuma viatura cadastrada.\n");
+        return;
+    }
+
+    while (lista != NULL) {
+        imprimir_viatura(lista->viatura, fp);
+        lista = lista->prox;
     }
 }
 
-void listar_viaturas_ativas(no_viatura_t *lista)
+void listar_viaturas_recursiva(no_viatura_t *lista, FILE *fp)
+{
+    if (!lista) {
+        fprintf(fp, "Nenhuma viatura cadastrada.\n");
+        return;
+    }
+
+    imprimir_viatura(lista->viatura, fp);
+
+    if (lista->prox) listar_viaturas(lista->prox, fp);
+}
+
+void listar_viaturas_ativas(no_viatura_t *lista, FILE *fp)
 {
     int qtd = 0;
 
-    for (; lista != NULL; lista = lista->prox) {
+    while (lista != NULL) {
         if (lista->viatura.status) {
-            mostrar_dados_viaturas(lista->viatura, stdout);
+            imprimir_viatura(lista->viatura, fp);
             qtd++;
         }
+        lista = lista->prox;
     }
 
-    if (!qtd) printf("Nenhuma viatura ativa.\n");
+    if (!qtd) fprintf(fp, "Nenhuma viatura ativa.\n");
 }
 
-void listar_viaturas_por_modelo(no_viatura_t *lista, const char *modelo)
+void listar_viaturas_por_modelo(no_viatura_t *lista, const char *modelo, FILE *fp)
 {
     int qtd = 0;
 
-    for (; lista != NULL; lista = lista->prox) {
+    while (lista != NULL) {
         if (!strcmp(modelo, lista->viatura.modelo)) {
-            mostrar_dados_viaturas(lista->viatura, stdout);
+            imprimir_viatura(lista->viatura, fp);
             qtd++;
         }
+        lista = lista->prox;
     }
 
-    if (!qtd) printf("Nenhuma viatura do modelo %s.\n", modelo);
+    if (!qtd) fprintf(fp, "Nenhuma viatura do modelo %s.\n", modelo);
 }
 
 // Relatórios de ocorrências
-void listar_ocorrencias(no_ocorrencia_t *lista)
+void listar_ocorrencias(no_ocorrencia_t *lista, FILE *fp)
 {
     if (!lista) {
-        printf("Nenhuma ocorrência cadastrada.\n");
+        fprintf(fp, "Nenhuma ocorrência cadastrada.\n");
         return;
     }
 
-    for (; lista != NULL; lista = lista->prox) {
-        mostrar_dados_ocorrencias(lista->ocorrencia, stdout);
+    while (lista != NULL) {
+        imprimir_ocorrencia(lista->ocorrencia, fp);
+        lista = lista->prox;
     }
 }
 
-// status true = em andamento, false = atendidas
-void listar_ocorrencias_por_status(no_ocorrencia_t *lista, bool status)
+void listar_ocorrencias_por_status(no_ocorrencia_t *lista, bool status, FILE *fp)
 {
     int qtd = 0;
 
-    for (; lista != NULL; lista = lista->prox) {
+    while (lista != NULL) {
         if (lista->ocorrencia.status == status) {
-            mostrar_dados_ocorrencias(lista->ocorrencia, stdout);
+            imprimir_ocorrencia(lista->ocorrencia, fp);
             qtd++;
         }
+        lista = lista->prox;
     }
 
-    if (!qtd) printf("Nenhuma ocorrência encontrada.\n");
+    if (!qtd) fprintf(fp, "Nenhuma ocorrência encontrada.\n");
 }
 
-void listar_ocorrencias_por_tipo(no_ocorrencia_t *lista, const char *tipo)
+void listar_ocorrencias_por_tipo(no_ocorrencia_t *lista, const char *tipo, FILE *fp)
 {
     int qtd = 0;
 
-    for (; lista != NULL; lista = lista->prox) {
+    while (lista != NULL) {
         if (!strcmp(tipo, lista->ocorrencia.tipo)) {
-            mostrar_dados_ocorrencias(lista->ocorrencia, stdout);
+            imprimir_ocorrencia(lista->ocorrencia, fp);
             qtd++;
         }
+        lista = lista->prox;
     }
 
-    if (!qtd) printf("Nenhuma ocorrência do tipo %s.\n", tipo);
+    if (!qtd) fprintf(fp, "Nenhuma ocorrência do tipo %s.\n", tipo);
 }
 
 // Relatórios de atendimento
-void listar_atendidas_por_viatura(no_ocorrencia_t *lista, int id_viatura)
+void listar_atendidas_por_viatura(no_ocorrencia_t *lista, int id_viatura, FILE *fp)
 {
     int qtd = 0;
 
-    for (; lista != NULL; lista = lista->prox) {
+    while (lista != NULL) {
         if (!lista->ocorrencia.status && lista->ocorrencia.codigo_viatura == id_viatura) {
-            mostrar_dados_ocorrencias(lista->ocorrencia, stdout);
+            imprimir_ocorrencia(lista->ocorrencia, fp);
             qtd++;
         }
+        lista = lista->prox;
     }
 
-    if (!qtd) printf("Nenhuma ocorrência atendida por essa viatura.\n");
+    if (!qtd) fprintf(fp, "Nenhuma ocorrência atendida por essa viatura.\n");
 }
 
-void listar_atendidas_por_tipo(no_ocorrencia_t *lista, const char *tipo)
+void listar_atendidas_por_tipo(no_ocorrencia_t *lista, const char *tipo, FILE *fp)
 {
     int qtd = 0;
 
-    for (; lista != NULL; lista = lista->prox) {
+    while (lista != NULL) {
         if (!lista->ocorrencia.status && !strcmp(tipo, lista->ocorrencia.tipo)) {
-            mostrar_dados_ocorrencias(lista->ocorrencia, stdout);
+            imprimir_ocorrencia(lista->ocorrencia, fp);
             qtd++;
         }
+        lista = lista->prox;
     }
 
-    if (!qtd) printf("Nenhuma ocorrência atendida do tipo %s.\n", tipo);
+    if (!qtd) fprintf(fp, "Nenhuma ocorrência atendida do tipo %s.\n", tipo);
 }
 
-void listar_atendidas_por_data(no_ocorrencia_t *lista, data_t inicio, data_t fim)
+void listar_atendidas_por_data(no_ocorrencia_t *lista, data_t inicio, data_t fim, FILE *fp)
 {
-    int ini = data_para_numero(inicio);
-    int fi  = data_para_numero(fim);
+    int start = data_para_numero(inicio);
+    int end  = data_para_numero(fim);
     int qtd = 0;
 
-    for (; lista != NULL; lista = lista->prox) {
+    while (lista != NULL) {
         int d = data_para_numero(lista->ocorrencia.data);
 
-        if (!lista->ocorrencia.status && d >= ini && d <= fi) {
-            mostrar_dados_ocorrencias(lista->ocorrencia, stdout);
+        if (!lista->ocorrencia.status && d >= start && d <= end) {
+            imprimir_ocorrencia(lista->ocorrencia, fp);
             qtd++;
         }
+        lista = lista->prox;
     }
 
-    if (!qtd) printf("Nenhuma ocorrência atendida nesse intervalo.\n");
+    if (!qtd) fprintf(fp, "Nenhuma ocorrência atendida nesse intervalo.\n");
 }

@@ -1,10 +1,9 @@
 #include "../include/listas.h"
 #include "../include/utils.h"
-#include "../include/config.h"
 #include <stdlib.h>
 #include <stdio.h>
-#include <string.h>
 
+//aterra os ponteiros
 void inicializar_lista_viaturas(controle_lista_viaturas_t *viaturas)
 {
     viaturas->primeiro = NULL;
@@ -17,14 +16,16 @@ void inicializar_lista_ocorrencias(controle_lista_ocorrencias_t *ocorrencias)
     ocorrencias->ultimo   = NULL;
 }
 
-// Ids sequenciais: percorre a lista e devolve (maior id + 1).
-// Funciona mesmo depois de ler os dados do arquivo .bin.
+//Cria id sequenciais
 int proximo_id_viatura(no_viatura_t *lista)
 {
     int maior = 0;
 
-    for (; lista != NULL; lista = lista->prox) {
-        if (lista->viatura.id > maior) maior = lista->viatura.id;
+    while (lista != NULL) {
+        if (lista->viatura.id > maior){
+            maior = lista->viatura.id;
+        }
+        lista = lista->prox;
     }
 
     return maior + 1;
@@ -34,46 +35,50 @@ int proximo_codigo_ocorrencia(no_ocorrencia_t *lista)
 {
     int maior = 0;
 
-    for (; lista != NULL; lista = lista->prox) {
-        if (lista->ocorrencia.codigo_bo > maior) maior = lista->ocorrencia.codigo_bo;
+    while (lista != NULL) {
+        if (lista->ocorrencia.codigo_bo > maior){
+            maior = lista->ocorrencia.codigo_bo;
+        }
+        lista = lista->prox;
     }
 
     return maior + 1;
 }
-
 // Criar o dado
 viatura_t criar_nova_viatura(int id)
 {
-    viatura_t viatura;
-    int ano;
-    float valor;
-
-    memset(&viatura, 0, sizeof(viatura_t));
+    viatura_t viatura = {0};
 
     viatura.id = id;
 
-    printf("Digite o tipo de veículo da viatura.\n");
-    ler_texto("===: ", viatura.tipo);
+    printf("Digite o tipo de veículo da viatura.\n===: ");
+    fgets(viatura.tipo, T_STR, stdin);
+    retirar_enter(viatura.tipo);
+    formatar_maiuscula(viatura.tipo);
 
-    printf("Digite o fabricante da viatura.\n");
-    ler_texto("===: ", viatura.fabricante);
+    printf("Digite o fabricante da viatura.\n===: ");
+    fgets(viatura.fabricante, T_STR, stdin);
+    retirar_enter(viatura.fabricante);
+    formatar_maiuscula(viatura.fabricante);
 
-    printf("Digite o modelo da viatura.\n");
-    ler_texto("===: ", viatura.modelo);
+    printf("Digite o modelo da viatura.\n===: ");
+    fgets(viatura.modelo, T_STR, stdin);
+    retirar_enter(viatura.modelo);
+    formatar_maiuscula(viatura.modelo);
 
-    printf("Digite o ano de fabricação da viatura.\n");
     do {
-        ano = ler_inteiro("===: ");
-        if (ano < 1900 || ano > 2100) printf("Ano inválido!\n");
-    } while (ano < 1900 || ano > 2100);
-    viatura.ano_fabricacao = ano;
+        printf("Digite o ano de fabricação da viatura.\n===: ");
+        viatura.ano_fabricacao = 0;
+        scanf("%d", &viatura.ano_fabricacao);
+        limpar_buffer();
+    } while ((viatura.ano_fabricacao < 1900 || viatura.ano_fabricacao > 2100) && !feof(stdin));
 
-    printf("Digite o valor da viatura.\n");
     do {
-        valor = ler_float("===: ");
-        if (valor < 0) printf("O valor não pode ser negativo!\n");
-    } while (valor < 0);
-    viatura.valor = valor;
+        printf("Digite o valor da viatura (ex: 85000.50).\n===: ");
+        viatura.valor = -1;
+        scanf("%f", &viatura.valor);
+        limpar_buffer();
+    } while (viatura.valor < 0 && !feof(stdin));
 
     viatura.status = true;   // Ativa
 
@@ -84,22 +89,24 @@ viatura_t criar_nova_viatura(int id)
 
 ocorrencia_t criar_nova_ocorrencia(int codigo_bo)
 {
-    ocorrencia_t ocorrencia;
-
-    memset(&ocorrencia, 0, sizeof(ocorrencia_t));
+    ocorrencia_t ocorrencia = {0};
 
     ocorrencia.codigo_bo = codigo_bo;
 
-    printf("Digite o tipo da ocorrência.\n");
-    ler_texto("===: ", ocorrencia.tipo);
+    printf("Digite o tipo da ocorrência.\n===: ");
+    fgets(ocorrencia.tipo, T_STR, stdin);
+    retirar_enter(ocorrencia.tipo);
+    formatar_maiuscula(ocorrencia.tipo);
 
-    ocorrencia.data = ler_data("Digite a data do ocorrido.");
+    ocorrencia.data = ler_data("Digite a data do ocorrido");
 
-    printf("Digite o nome da pessoa que está registrando.\n");
-    ler_texto("===: ", ocorrencia.nome);
+    printf("Digite o nome da pessoa que está registrando.\n===: ");
+    fgets(ocorrencia.nome, T_STR, stdin);
+    retirar_enter(ocorrencia.nome);
+    formatar_maiuscula(ocorrencia.nome);
 
-    ocorrencia.status = true;        // Em andamento
-    ocorrencia.codigo_viatura = 0;   // Nenhuma viatura designada ainda
+    ocorrencia.status = true;        // inicia em andamento
+    ocorrencia.codigo_viatura = 0;
 
     printf("\nOcorrência cadastrada com sucesso! Código: %i :)\n", ocorrencia.codigo_bo);
 
@@ -156,4 +163,57 @@ void inserir_no_lista_ocorrencia(controle_lista_ocorrencias_t *controle, no_ocor
         controle->ultimo->prox = no_ocorrencia;
         controle->ultimo = no_ocorrencia;
     }
+}
+
+bool excluir_ocorrencia(controle_lista_ocorrencias_t *controle, int codigo_bo)
+{
+    no_ocorrencia_t *anterior = NULL;
+    no_ocorrencia_t *atual = controle->primeiro;
+ 
+    while (atual && atual->ocorrencia.codigo_bo != codigo_bo) {
+        anterior = atual;
+        atual = atual->prox;
+    }
+ 
+    if (!atual) return false;
+ 
+    if (anterior) anterior->prox = atual->prox;
+    else controle->primeiro = atual->prox;
+ 
+    if (atual == controle->ultimo) controle->ultimo = anterior;
+ 
+    free(atual);
+    return true;
+}
+ 
+bool excluir_viatura(controle_lista_viaturas_t *controle, int id)
+{
+    no_viatura_t *anterior = NULL;
+    no_viatura_t *atual = controle->primeiro;
+ 
+    while (atual && atual->viatura.id != id) {
+        anterior = atual;
+        atual = atual->prox;
+    }
+ 
+    if (!atual) return false;
+ 
+    if (anterior) anterior->prox = atual->prox;
+    else controle->primeiro = atual->prox;
+ 
+    if (atual == controle->ultimo) controle->ultimo = anterior;
+ 
+    free(atual);
+    return true;
+}
+ 
+int contar_ocorrencias_da_viatura(no_ocorrencia_t *lista, int id_viatura)
+{
+    int qtd = 0;
+ 
+    for (; lista != NULL; lista = lista->prox) {
+        if (lista->ocorrencia.codigo_viatura == id_viatura) qtd++;
+    }
+ 
+    return qtd;
 }

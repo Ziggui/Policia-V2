@@ -12,5 +12,21 @@ Fabricante do Veiculo-------: CHEVROLET
 Modelo do Veiculo-----------: CAMARO
 Ano de Fabricação-----------: 2005
 Valor do Veiculo------------: 240000.00
+Situacao do Veiculo---------: VIATURA INATIVA
+
+Codigo do Veiculo-----------: 3
+Tipo do Veiculo-------------: MOTO
+Fabricante do Veiculo-------: YAMAHA
+Modelo do Veiculo-----------: TBRX
+Ano de Fabricação-----------: 1990
+Valor do Veiculo------------: 25000.00
 Situacao do Veiculo---------: VIATURA ATIVA
+
+Codigo do Veiculo-----------: 4
+Tipo do Veiculo-------------: CARRO
+Fabricante do Veiculo-------: CHEVROLET
+Modelo do Veiculo-----------: CAMARO
+Ano de Fabricação-----------: 1990
+Valor do Veiculo------------: 250000.00
+Situacao do Veiculo---------: VIATURA INATIVA
 

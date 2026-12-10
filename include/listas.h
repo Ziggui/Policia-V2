@@ -22,4 +22,10 @@ no_ocorrencia_t *criar_novo_no_ocorrencia(ocorrencia_t ocorrencia);
 void inserir_no_lista_viatura(controle_lista_viaturas_t *controle, no_viatura_t *no_viatura);
 void inserir_no_lista_ocorrencia(controle_lista_ocorrencias_t *controle, no_ocorrencia_t *no_ocorrencia);
 
+// Exclução
+bool excluir_ocorrencia(controle_lista_ocorrencias_t *controle, int codigo_bo);
+bool excluir_viatura(controle_lista_viaturas_t *controle, int id);
+int contar_ocorrencias_da_viatura(no_ocorrencia_t *lista, int id_viatura);
+
+
 #endif

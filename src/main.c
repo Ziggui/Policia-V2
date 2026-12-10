@@ -20,15 +20,14 @@ int main(void)
     int id_viatura, codigo_bo;
     string modelo, tipo;
     data_t data_inicio, data_fim;
+    int confirma;
+    FILE *saida;
     no_viatura_t *viatura = NULL;
     no_ocorrencia_t *ocorrencia = NULL;
 
     // Inicializar as listas
     inicializar_lista_viaturas(&lista_viaturas);
     inicializar_lista_ocorrencias(&lista_ocorrencias);
-
-    // Cria as pastas ./arquivos e ./relatorios se não existirem
-    garantir_pastas();
 
     // Ler dados dos arquivos binários
     ler_dados_viaturas(&lista_viaturas);
@@ -51,42 +50,82 @@ int main(void)
                         switch (opc_menu_viaturas) {
                             case 1: /*Cadastrar*/
                                     limpar_tela();
+
                                     viatura = criar_novo_no_viatura(criar_nova_viatura(proximo_id_viatura(lista_viaturas.primeiro)));
-                                    if (!viatura) printf("Erro de memória ao cadastrar a viatura!\n");
+
+                                    if (!viatura){
+                                        printf("Erro de memória ao cadastrar a viatura!\n");
+                                    }
                                     else inserir_no_lista_viatura(&lista_viaturas, viatura);
+
                                     mostrar_mensagem("Pressione ENTER para continuar");
                                     break;
 
                             case 2: /*Listar todas*/
+                                    /* 
+                                    Forma Normal
                                     limpar_tela();
-                                    listar_viaturas(lista_viaturas.primeiro);
+
+                                    saida = abrir_saida();
+
+                                    if (saida) {
+                                        listar_viaturas(lista_viaturas.primeiro, saida);
+                                    }
+                                    fechar_saida(saida);
+
+                                    mostrar_mensagem("Pressione ENTER para continuar");
+                                    break; */
+
+                                    limpar_tela();
+                                    saida = abrir_saida();
+                                    if (saida) {
+                                        listar_viaturas_recursiva(lista_viaturas.primeiro, saida);
+                                    }
+                                    fechar_saida(saida);
                                     mostrar_mensagem("Pressione ENTER para continuar");
                                     break;
 
                             case 3: /*Listar ativas*/
                                     limpar_tela();
-                                    listar_viaturas_ativas(lista_viaturas.primeiro);
+
+                                    saida = abrir_saida();
+
+                                    if (saida) {
+                                        listar_viaturas_ativas(lista_viaturas.primeiro, saida);
+                                    }
+                                    fechar_saida(saida);
+
                                     mostrar_mensagem("Pressione ENTER para continuar");
                                     break;
 
                             case 4: /*Listar por modelo*/
                                     limpar_tela();
-                                    ler_texto("Modelo a ser localizado? ", modelo);
-                                    if (!localizar_viatura_por_modelo(modelo, lista_viaturas.primeiro))
-                                        printf("Nenhuma viatura do modelo %s está cadastrada!\n", modelo);
-                                    else
-                                        listar_viaturas_por_modelo(lista_viaturas.primeiro, modelo);
+
+                                    printf("Modelo a ser localizado? ");
+                                    fgets(modelo, T_STR, stdin);
+                                    retirar_enter(modelo);
+                                    formatar_maiuscula(modelo);
+                                    saida = abrir_saida();
+                                    if (saida){
+                                        listar_viaturas_por_modelo(lista_viaturas.primeiro, modelo, saida);
+                                    }
+                                    fechar_saida(saida);
                                     mostrar_mensagem("Pressione ENTER para continuar");
                                     break;
 
                             case 5: /*Dar baixa*/
                                     limpar_tela();
-                                    id_viatura = ler_inteiro("Código da viatura para dar baixa? ");
+                                    printf("Código da viatura para dar baixa? ");
+                                    id_viatura = -1;
+                                    scanf("%i", &id_viatura);
+                                    limpar_buffer();
                                     viatura = localizar_viatura_por_id(id_viatura, lista_viaturas.primeiro);
-                                    if (!viatura)
+                                    if (!viatura){
                                         printf("Viatura não encontrada!\n");
-                                    else if (!viatura->viatura.status)
+                                    }
+                                    else if (!viatura->viatura.status){
                                         printf("Essa viatura já está inativa!\n");
+                                    }
                                     else {
                                         viatura->viatura.status = false;
                                         printf("Baixa realizada com sucesso!\n");
@@ -96,10 +135,14 @@ int main(void)
 
                             case 6: /*Consultar por código*/
                                     limpar_tela();
-                                    id_viatura = ler_inteiro("Código da viatura? ");
+                                    printf("Código da viatura? ");
+                                    id_viatura = -1;
+                                    scanf("%i", &id_viatura);
+                                    limpar_buffer();
                                     viatura = localizar_viatura_por_id(id_viatura, lista_viaturas.primeiro);
-                                    if (!viatura)
+                                    if (!viatura){
                                         printf("Viatura não encontrada!\n");
+                                    }
                                     else
                                         mostrar_dados_viaturas(viatura->viatura, stdout);
                                     mostrar_mensagem("Pressione ENTER para continuar");
@@ -127,6 +170,44 @@ int main(void)
                                     } while (opc_menu_exportacao != 0);
                                     break;
 
+                            case 8: /*Excluir*/
+                                    limpar_tela();
+                                    printf("Código da viatura para excluir? ");
+                                    id_viatura = -1;
+                                    scanf("%i", &id_viatura);
+                                    limpar_buffer();
+
+                                    viatura = localizar_viatura_por_id(id_viatura, lista_viaturas.primeiro);
+                                    if (!viatura){
+                                        printf("Viatura não encontrada!\n");
+                                    }
+                                    else {
+                                    int qtd = contar_ocorrencias_da_viatura(lista_ocorrencias.primeiro, id_viatura);
+
+                                    mostrar_dados_viaturas(viatura->viatura, stdout);
+
+                                    if (qtd > 0) {
+                                        printf("Não é possível excluir: há %i ocorrência(s) atrelada(s) a essa viatura.\n", qtd);
+                                        printf("Exclua cada uma no menu de Ocorrências e tente novamente.\n\n");
+                                        listar_atendidas_por_viatura(lista_ocorrencias.primeiro, id_viatura, stdout);
+                                    }
+                                    else {
+                                        printf("Confirmar exclusão? (1 = Sim, 0 = Não) ");
+                                        confirma = -1;
+                                        scanf("%d", &confirma);
+                                        limpar_buffer();
+
+                                        if (confirma == 1) {
+                                            excluir_viatura(&lista_viaturas, id_viatura);
+                                            printf("Viatura excluída com sucesso!\n");
+                                        }
+                                        else
+                                            printf("Exclusão cancelada.\n");
+                                        }
+                                    }
+                                    mostrar_mensagem("Pressione ENTER para continuar");
+                                    break;
+                                    
                             case 0: break;
 
                             default: mostrar_mensagem("Opção inválida! Pressione ENTER para continuar");
@@ -143,35 +224,53 @@ int main(void)
                             case 1: /*Cadastrar*/
                                     limpar_tela();
                                     ocorrencia = criar_novo_no_ocorrencia(criar_nova_ocorrencia(proximo_codigo_ocorrencia(lista_ocorrencias.primeiro)));
-                                    if (!ocorrencia) printf("Erro de memória ao cadastrar a ocorrência!\n");
+                                    if (!ocorrencia){
+                                         printf("Erro de memória ao cadastrar a ocorrência!\n");
+                                    }
                                     else inserir_no_lista_ocorrencia(&lista_ocorrencias, ocorrencia);
                                     mostrar_mensagem("Pressione ENTER para continuar");
                                     break;
 
                             case 2: /*Listar todas*/
                                     limpar_tela();
-                                    listar_ocorrencias(lista_ocorrencias.primeiro);
+                                    saida = abrir_saida();
+                                    if (saida){ 
+                                        listar_ocorrencias(lista_ocorrencias.primeiro, saida);
+                                    }
+                                    fechar_saida(saida);
                                     mostrar_mensagem("Pressione ENTER para continuar");
                                     break;
 
                             case 3: /*Listar atendidas*/
                                     limpar_tela();
-                                    listar_ocorrencias_por_status(lista_ocorrencias.primeiro, false);
+                                    saida = abrir_saida();
+                                    if (saida){
+                                        listar_ocorrencias_por_status(lista_ocorrencias.primeiro, false, saida);
+                                    }
+                                    fechar_saida(saida);
                                     mostrar_mensagem("Pressione ENTER para continuar");
                                     break;
 
                             case 4: /*Listar em andamento*/
                                     limpar_tela();
-                                    listar_ocorrencias_por_status(lista_ocorrencias.primeiro, true);
+                                    saida = abrir_saida();
+                                    if (saida){
+                                         listar_ocorrencias_por_status(lista_ocorrencias.primeiro, true, saida);
+                                    }
+                                    fechar_saida(saida);
                                     mostrar_mensagem("Pressione ENTER para continuar");
                                     break;
 
                             case 5: /*Consultar por código*/
                                     limpar_tela();
-                                    codigo_bo = ler_inteiro("Código da ocorrência? ");
+                                    printf("Código da ocorrência? ");
+                                    codigo_bo = -1;
+                                    scanf("%i", &codigo_bo);
+                                    limpar_buffer();
                                     ocorrencia = localizar_ocorrencia_por_id(codigo_bo, lista_ocorrencias.primeiro);
-                                    if (!ocorrencia)
+                                    if (!ocorrencia){
                                         printf("Ocorrência não encontrada!\n");
+                                    }
                                     else
                                         mostrar_dados_ocorrencias(ocorrencia->ocorrencia, stdout);
                                     mostrar_mensagem("Pressione ENTER para continuar");
@@ -179,8 +278,15 @@ int main(void)
 
                             case 6: /*Consultar por tipo*/
                                     limpar_tela();
-                                    ler_texto("Tipo da ocorrência? ", tipo);
-                                    listar_ocorrencias_por_tipo(lista_ocorrencias.primeiro, tipo);
+                                    printf("Tipo da ocorrência? ");
+                                    fgets(tipo, T_STR, stdin);
+                                    retirar_enter(tipo);
+                                    formatar_maiuscula(tipo);
+                                    saida = abrir_saida();
+                                    if (saida){ 
+                                        listar_ocorrencias_por_tipo(lista_ocorrencias.primeiro, tipo, saida);
+                                    }
+                                    fechar_saida(saida);
                                     mostrar_mensagem("Pressione ENTER para continuar");
                                     break;
 
@@ -206,6 +312,33 @@ int main(void)
                                     } while (opc_menu_exportacao != 0);
                                     break;
 
+                            case 8: /*Excluir*/
+                                    limpar_tela();
+                                    printf("Código da ocorrência para excluir? ");
+                                    codigo_bo = -1;
+                                    scanf("%i", &codigo_bo);
+                                    limpar_buffer();
+                                    ocorrencia = localizar_ocorrencia_por_id(codigo_bo, lista_ocorrencias.primeiro);
+                                    if (!ocorrencia)
+                                        printf("Ocorrência não encontrada!\n");
+                                    else {
+                                        mostrar_dados_ocorrencias(ocorrencia->ocorrencia, stdout);
+
+                                        printf("Confirmar exclusão? (1 = Sim, 0 = Não) ");
+                                        confirma = -1;
+                                        scanf("%i", &confirma);
+                                        limpar_buffer();
+
+                                        if (confirma == 1) {
+                                            excluir_ocorrencia(&lista_ocorrencias, codigo_bo);
+                                            printf("Ocorrência excluída com sucesso!\n");
+                                        }
+                                        else
+                                            printf("Exclusão cancelada.\n");
+                                    }
+                                    mostrar_mensagem("Pressione ENTER para continuar");
+                                    break;
+
                             case 0: break;
 
                             default: mostrar_mensagem("Opção inválida! Pressione ENTER para continuar");
@@ -221,7 +354,10 @@ int main(void)
                         switch (opc_menu_atendimento) {
                             case 1: /*Atender ocorrência em andamento*/
                                     limpar_tela();
-                                    codigo_bo = ler_inteiro("Código da ocorrência a ser atendida? ");
+                                    printf("Código da ocorrência a ser atendida? ");
+                                    codigo_bo = -1;
+                                    scanf("%i", &codigo_bo);
+                                    limpar_buffer();
                                     ocorrencia = localizar_ocorrencia_por_id(codigo_bo, lista_ocorrencias.primeiro);
 
                                     if (!ocorrencia) {
@@ -231,7 +367,10 @@ int main(void)
                                         printf("Essa ocorrência já foi atendida!\n");
                                     }
                                     else {
-                                        id_viatura = ler_inteiro("Código da viatura que vai atender? ");
+                                        printf("Código da viatura que vai atender? ");
+                                        id_viatura = -1;
+                                        scanf("%i", &id_viatura);
+                                        limpar_buffer();
                                         viatura = localizar_viatura_por_id(id_viatura, lista_viaturas.primeiro);
 
                                         if (!viatura) {
@@ -251,55 +390,62 @@ int main(void)
 
                             case 2: /*Atendidas por viatura*/
                                     limpar_tela();
-                                    id_viatura = ler_inteiro("Código da viatura? ");
+                                    printf("Código da viatura? ");
+                                    id_viatura = -1;
+                                    scanf("%i", &id_viatura);
+                                    limpar_buffer();
                                     if (!localizar_viatura_por_id(id_viatura, lista_viaturas.primeiro))
                                         printf("Viatura não encontrada!\n");
-                                    else
-                                        listar_atendidas_por_viatura(lista_ocorrencias.primeiro, id_viatura);
+                                    else {
+                                        saida = abrir_saida();
+                                        if (saida) listar_atendidas_por_viatura(lista_ocorrencias.primeiro, id_viatura, saida);
+                                        fechar_saida(saida);
+                                    }
                                     mostrar_mensagem("Pressione ENTER para continuar");
                                     break;
 
                             case 3: /*Atendidas por tipo*/
                                     limpar_tela();
-                                    ler_texto("Tipo da ocorrência? ", tipo);
-                                    listar_atendidas_por_tipo(lista_ocorrencias.primeiro, tipo);
+                                    printf("Tipo da ocorrência? ");
+                                    fgets(tipo, T_STR, stdin);
+                                    retirar_enter(tipo);
+                                    formatar_maiuscula(tipo);
+                                    saida = abrir_saida();
+                                    if (saida) listar_atendidas_por_tipo(lista_ocorrencias.primeiro, tipo, saida);
+                                    fechar_saida(saida);
                                     mostrar_mensagem("Pressione ENTER para continuar");
                                     break;
 
                             case 4: /*Atendidas por intervalo de data*/
                                     limpar_tela();
-                                    data_inicio = ler_data("Data inicial:");
-                                    data_fim    = ler_data("Data final:");
-                                    listar_atendidas_por_data(lista_ocorrencias.primeiro, data_inicio, data_fim);
+                                    data_inicio = ler_data("Data inicial");
+                                    data_fim = ler_data("Data final");
+                                    saida = abrir_saida();
+                                    if (saida) listar_atendidas_por_data(lista_ocorrencias.primeiro, data_inicio, data_fim, saida);
+                                    fechar_saida(saida);
                                     mostrar_mensagem("Pressione ENTER para continuar");
                                     break;
 
-                            case 5: /*Reassinar viatura*/
+                            case 5: /*Listar ativas*/
                                     limpar_tela();
-                                    codigo_bo = ler_inteiro("Código da ocorrência? ");
-                                    ocorrencia = localizar_ocorrencia_por_id(codigo_bo, lista_ocorrencias.primeiro);
 
-                                    if (!ocorrencia) {
-                                        printf("Ocorrência não encontrada!\n");
-                                    }
-                                    else if (ocorrencia->ocorrencia.status) {
-                                        printf("Essa ocorrência ainda está em andamento! Use a opção 1.\n");
-                                    }
-                                    else {
-                                        id_viatura = ler_inteiro("Código da nova viatura? ");
-                                        viatura = localizar_viatura_por_id(id_viatura, lista_viaturas.primeiro);
+                                    saida = abrir_saida();
 
-                                        if (!viatura) {
-                                            printf("Viatura não encontrada!\n");
-                                        }
-                                        else if (!viatura->viatura.status) {
-                                            printf("Essa viatura está inativa!\n");
-                                        }
-                                        else {
-                                            ocorrencia->ocorrencia.codigo_viatura = id_viatura;
-                                            printf("Viatura reassinada com sucesso!\n");
-                                        }
+                                    if (saida) {
+                                        listar_viaturas_ativas(lista_viaturas.primeiro, saida);
                                     }
+                                    fechar_saida(saida);
+
+                                    mostrar_mensagem("Pressione ENTER para continuar");
+                                    break;
+
+                            case 6: /*Listar todas*/
+                                    limpar_tela();
+                                    saida = abrir_saida();
+                                    if (saida){ 
+                                        listar_ocorrencias(lista_ocorrencias.primeiro, saida);
+                                    }
+                                    fechar_saida(saida);
                                     mostrar_mensagem("Pressione ENTER para continuar");
                                     break;
 

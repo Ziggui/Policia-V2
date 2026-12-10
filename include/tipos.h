@@ -13,14 +13,14 @@ typedef char string[T_STR];
 
 // Datas
 typedef struct data {
-    uint8_t  dia;
-    uint8_t  mes;
-    uint16_t ano;       // uint8_t só vai até 255, não cabe 2026
+    int dia;
+    int mes;
+    int ano;      
 } data_t;
 
 // Viaturas
 typedef struct viatura {
-    int id;             // gerado automaticamente
+    int id;             
     string tipo;
     string fabricante;
     string modelo;
@@ -31,12 +31,12 @@ typedef struct viatura {
 
 // Ocorrências
 typedef struct ocorrencia {
-    int codigo_bo;      // gerado automaticamente
+    int codigo_bo;      
     string tipo;
     data_t data;
-    string nome;        // quem registrou
+    string nome;        
     bool status;        // true = em andamento, false = atendida
-    int codigo_viatura; // 0 = nenhuma viatura designada ainda
+    int codigo_viatura; 
 } ocorrencia_t;
 
 // Nó das Viaturas
